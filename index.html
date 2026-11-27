@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="es">
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -10,9 +10,51 @@
     <meta property="og:type" content="website" />
     <meta name="twitter:card" content="summary_large_image" />
   </head>
-  <body>
-    <div id="root"></div>
+  <body style="background-color:#020617;color:#f1f5f9;margin:0;">
+    <div id="root">
+      <div id="boot-fallback" style="display:none;min-height:100vh;align-items:center;justify-content:center;padding:24px;font-family:system-ui,-apple-system,sans-serif;">
+        <div style="max-width:560px;width:100%;background:#0f172a;border:1px solid #334155;border-radius:16px;padding:24px;">
+          <h2 style="margin:0 0 8px 0;color:#fbbf24;font-size:18px;">No se pudo iniciar la aplicación</h2>
+          <p id="boot-reason" style="margin:0 0 12px 0;color:#cbd5e1;font-size:14px;line-height:1.5;"></p>
+          <pre id="boot-detail" style="margin:0;padding:12px;background:#020617;border:1px solid #1e293b;border-radius:8px;color:#94a3b8;font-size:12px;white-space:pre-wrap;"></pre>
+        </div>
+      </div>
+    </div>
+    <script>
+      (function () {
+        var timer = setTimeout(function () {
+          var box = document.getElementById('boot-fallback');
+          var reason = document.getElementById('boot-reason');
+          var detail = document.getElementById('boot-detail');
+          if (!box || !reason || !detail) return;
+          box.style.display = 'flex';
+          var host = window.location.hostname || '';
+          var proto = window.location.protocol || '';
+          if (host.indexOf('github.io') !== -1) {
+            reason.textContent = 'GitHub Pages solo sirve archivos estáticos y no puede ejecutar el servidor Node.js (server.ts) ni proteger tu GEMINI_API_KEY.';
+            detail.textContent = 'Solución: Conecta este repositorio de GitHub en Render.com (gratis, detecta render.yaml automáticamente) o Railway, agrega tu GEMINI_API_KEY en Environment Variables y usa el link público que te genera.';
+          } else if (proto === 'file:') {
+            reason.textContent = 'Abriste index.html directamente como archivo local en el navegador.';
+            detail.textContent = 'Solución: Abre la carpeta en VS Code y ejecuta en la terminal:\nnpm install\nnpm run dev';
+          } else {
+            reason.textContent = 'Los scripts de la aplicación no terminaron de cargar.';
+            detail.textContent = 'Si estás en local con VS Code, asegúrate de correr "npm run dev" (o "npm run build" seguido de "npm start") y abrir http://localhost:3000.';
+          }
+        }, 2000);
+
+        window.addEventListener('error', function (e) {
+          var box = document.getElementById('boot-fallback');
+          var reason = document.getElementById('boot-reason');
+          var detail = document.getElementById('boot-detail');
+          if (box && reason && detail) {
+            clearTimeout(timer);
+            box.style.display = 'flex';
+            reason.textContent = 'Error de ejecución en el navegador:';
+            detail.textContent = (e && e.message) ? e.message : 'Error desconocido al cargar módulos.';
+          }
+        });
+      })();
+    </script>
     <script type="module" src="/src/main.tsx"></script>
   </body>
 </html>
-

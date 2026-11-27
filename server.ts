@@ -386,8 +386,19 @@ Return a JSON object with creative, highly evocative director instructions:
 async function startServer() {
   const isProd =
     process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
+  const distDir = path.resolve(__dirname, 'dist');
+  let hasDist = false;
 
-  if (!isProd) {
+  if (isProd) {
+    try {
+      await fs.access(path.join(distDir, 'index.html'));
+      hasDist = true;
+    } catch {
+      console.warn('dist/index.html no encontrado; iniciando Vite como respaldo.');
+    }
+  }
+
+  if (!isProd || !hasDist) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -395,7 +406,6 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    const distDir = path.resolve(__dirname, 'dist');
     app.use(express.static(distDir));
     app.get('*', (req, res, next) => {
       if (req.path.startsWith('/api/')) {
