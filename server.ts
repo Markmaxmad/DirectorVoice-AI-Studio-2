@@ -13,8 +13,9 @@ const __filename = fileURLToPath(import.meta.url);
 const __dirname = path.dirname(__filename);
 
 const app = express();
-const PORT = process.env.PORT || 3000;
+const PORT = Number(process.env.PORT) || 3000;
 
+app.set('trust proxy', 1);
 app.use(express.json({ limit: '50mb' }));
 app.use(express.urlencoded({ extended: true, limit: '50mb' }));
 
@@ -383,7 +384,10 @@ Return a JSON object with creative, highly evocative director instructions:
 
 // Vite middleware in dev or static files in production
 async function startServer() {
-  if (process.env.NODE_ENV !== 'production') {
+  const isProd =
+    process.env.NODE_ENV === 'production' || process.argv.includes('--prod');
+
+  if (!isProd) {
     const { createServer: createViteServer } = await import('vite');
     const vite = await createViteServer({
       server: { middlewareMode: true },
@@ -391,25 +395,36 @@ async function startServer() {
     });
     app.use(vite.middlewares);
   } else {
-    app.use(express.static(path.resolve(__dirname, 'dist')));
-    app.get('*', (_req, res) => {
-      res.sendFile(path.resolve(__dirname, 'dist', 'index.html'));
+    const distDir = path.resolve(__dirname, 'dist');
+    app.use(express.static(distDir));
+    app.get('*', (req, res, next) => {
+      if (req.path.startsWith('/api/')) {
+        next();
+        return;
+      }
+      res.sendFile(path.join(distDir, 'index.html'));
     });
   }
 
-  app.listen(PORT, () => {
+  app.listen(PORT, '0.0.0.0', () => {
     const localUrl = `http://localhost:${PORT}`;
-    console.log(`Server listening on port ${PORT}`);
+    console.log(`Server listening on 0.0.0.0:${PORT} (${isProd ? 'production' : 'development'})`);
     console.log(`DirectorVoice AI Studio disponible en: ${localUrl}`);
 
-    // When running locally in VS Code, automatically open the default browser
-    const isCloudEnvironment = Boolean(
-      process.env.K_SERVICE ||
+    // When running locally in VS Code dev mode, automatically open the default browser
+    const isCloudOrProd = Boolean(
+      isProd ||
+        process.env.CI ||
+        process.env.RENDER ||
+        process.env.RAILWAY_ENVIRONMENT ||
+        process.env.FLY_APP_NAME ||
+        process.env.KOYEB_APP_NAME ||
+        process.env.K_SERVICE ||
         process.env.CLOUD_RUN_TIMEOUT_SECONDS ||
         process.env.DISABLE_HMR === 'true'
     );
 
-    if (!isCloudEnvironment && process.env.AUTO_OPEN !== 'false') {
+    if (!isCloudOrProd && process.env.AUTO_OPEN !== 'false') {
       const cmd =
         process.platform === 'win32'
           ? `cmd /c start "" "${localUrl}"`
