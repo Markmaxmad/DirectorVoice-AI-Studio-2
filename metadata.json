@@ -1,0 +1,6 @@
+{
+  "name": "DirectorVoice AI Studio",
+  "description": "AI Voiceover & Audio Director Studio with multi-speaker TTS, voice persona profiles, director notes, and scene contextual acoustics.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
